@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Sistema de Limpeza Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f0f3f8;
+            --surface: #ffffff;
+            --surface2: #f7f9fc;
+            --border: #e4e9f0;
+            --text: #1a1f2e;
+            --text2: #6b7280;
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --success: #16a34a;
+            --success-light: #dcfce7;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --purple: #7c3aed;
+            --purple-light: #ede9fe;
+            --teal: #0d9488;
+            --teal-light: #ccfbf1;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.1), 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* ===== TOAST ===== */
+        #toast-container {
+            position: fixed; top: 20px; right: 20px; z-index: 99999;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .toast {
+            background: var(--text); color: white;
+            padding: 12px 18px; border-radius: var(--radius-sm);
+            font-size: 13px; font-weight: 500;
+            box-shadow: var(--shadow-md);
+            animation: slideIn 0.3s ease, fadeOut 0.4s ease 2.6s forwards;
+            max-width: 280px;
+        }
+        .toast.ok { background: var(--success); }
+        .toast.err { background: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; transform: translateX(120%); } }
+
+        /* ===== MODAL FOTO ===== */
+        #modal-foto {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92); z-index: 9999;
+            justify-content: center; align-items: center; cursor: pointer;
+        }
+        #modal-foto.aberto { display: flex; }
+        #modal-foto img { max-width: 92%; max-height: 92%; border-radius: var(--radius); border: 3px solid rgba(255,255,255,0.2); }
+
+        /* ===== LAYOUT PRINCIPAL ===== */
+        .shell {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        /* ===== HEADER ===== */
+        .app-header {
+            text-align: center;
+            padding: 20px 0 16px;
+            margin-bottom: 20px;
+        }
+        .app-logo {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: var(--primary); color: white;
+            padding: 8px 20px; border-radius: 100px;
+            font-size: 13px; font-weight: 600; letter-spacing: 0.05em;
+            margin-bottom: 16px; text-transform: uppercase;
+        }
+        #txt-data { font-size: 13px; color: var(--text2); margin-bottom: 4px; text-transform: capitalize; }
+        #txt-hora { font-family: 'DM Mono', monospace; font-size: 28px; font-weight: 500; color: var(--text); letter-spacing: -1px; }
+
+        /* ===== CARD CONTAINER ===== */
+        .card-wrap {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 20px 24px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .card-header h2 { font-size: 17px; font-weight: 700; }
+        .card-icon { font-size: 20px; }
+        .card-body { padding: 20px 24px; }
+
+        /* ===== SEÇÕES ===== */
+        .secao { display: none; }
+        .ativa { display: block; }
+
+        /* ===== FORM CONTROLS ===== */
+        label { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 5px; margin-top: 14px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 11px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            color: var(--text);
+            background: var(--surface2);
+            transition: border-color 0.2s;
+            outline: none;
+        }
+        input:focus, select:focus { border-color: var(--primary); background: #fff; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        /* ===== BOTÕES ===== */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 20px; border-radius: var(--radius-sm);
+            font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+            border: none; cursor: pointer; transition: all 0.15s; width: 100%;
+            letter-spacing: 0.01em;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-warning { background: var(--warning); color: white; }
+        .btn-teal { background: var(--teal); color: white; }
+        .btn-purple { background: var(--purple); color: white; }
+        .btn-ghost { background: var(--surface2); color: var(--text2); border: 1.5px solid var(--border); }
+        .btn-ghost:hover { background: var(--border); }
+        .btn-sm { padding: 7px 14px; font-size: 12px; width: auto; border-radius: 6px; }
+        .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 50%; flex-shrink: 0; font-size: 16px; }
+        .grid-btn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+
+        /* ===== LOGIN ===== */
+        .login-wrap { padding: 32px 24px; }
+        .login-wrap h2 { font-size: 22px; margin-bottom: 6px; }
+        .login-wrap p { color: var(--text2); font-size: 14px; margin-bottom: 24px; }
+
+        /* ===== ABAS DIAS ===== */
+        .abas-wrap {
+            position: sticky; top: 0; z-index: 10;
+            background: var(--surface);
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .abas-inner { display: flex; gap: 6px; width: max-content; }
+        .aba {
+            padding: 7px 16px; border-radius: 100px;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            white-space: nowrap; color: var(--text2);
+            background: var(--surface2); border: 1.5px solid var(--border);
+            transition: all 0.15s;
+        }
+        .aba.ativa { background: var(--primary); color: white; border-color: var(--primary); }
+        .aba .badge { font-size: 10px; background: rgba(255,255,255,0.3); padding: 1px 5px; border-radius: 10px; margin-left: 4px; }
+        .aba:not(.ativa) .badge { background: var(--border); color: var(--text2); }
+
+        /* ===== CARDS DE TAREFA ===== */
+        .lista-tarefas { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+
+        .task-card {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-left: 5px solid #cbd5e1;
+            border-radius: var(--radius-sm);
+            padding: 14px 14px 14px 16px;
+            display: flex; align-items: flex-start; gap: 12px;
+            transition: all 0.2s;
+        }
+        .task-card:hover { box-shadow: var(--shadow); }
+        .task-card.andamento { border-left-color: var(--warning); background: var(--warning-light); }
+        .task-card.concluido { border-left-color: var(--success); background: var(--success-light); }
+
+        .task-info { flex: 1; min-width: 0; }
+        .task-andar {
+            font-size: 11px; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--text2); margin-bottom: 3px;
+        }
+        .task-desc { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.4; }
+        .task-meta { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+        .badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 11px; font-weight: 600; padding: 3px 8px;
+            border-radius: 100px; white-space: nowrap;
+        }
+        .badge-pendente { background: #e2e8f0; color: #475569; }
+        .badge-andamento { background: var(--warning-light); color: var(--warning); }
+        .badge-concluido { background: var(--success-light); color: var(--success); }
+        .badge-user { background: var(--primary-light); color: var(--primary); }
+        .badge-dia { background: var(--purple-light); color: var(--purple); }
+        .badge-foto { background: var(--teal-light); color: var(--teal); }
+
+        .cronometro { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--danger); font-weight: 500; }
+
+        .task-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+
+        .foto-thumb { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; cursor: pointer; border: 2px solid var(--border); margin-top: 8px; transition: 0.2s; display: block; }
+        .foto-thumb:hover { transform: scale(1.05); border-color: var(--primary); }
+
+        /* ===== ADMIN ===== */
+        .admin-section { margin-bottom: 20px; }
+        .admin-section h4 { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.04em; }
+
+        .filtros-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+        .filtros-row select { flex: 1; min-width: 120px; padding: 9px 12px; font-size: 13px; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-box {
+            background: var(--surface2); border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm); padding: 14px;
+            text-align: center;
+        }
+        .stat-num { font-size: 26px; font-weight: 700; line-height: 1; }
+        .stat-lbl { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
+        .stat-box.s-p .stat-num { color: var(--text2); }
+        .stat-box.s-a .stat-num { color: var(--warning); }
+        .stat-box.s-c .stat-num { color: var(--success); }
+
+        .lista-admin { max-height: 420px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .lista-admin::-webkit-scrollbar { width: 4px; }
+        .lista-admin::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        .empty-state {
+            text-align: center; padding: 40px 20px;
+            color: var(--text2); font-size: 14px;
+        }
+        .empty-state .icon { font-size: 40px; display: block; margin-bottom: 10px; }
+
+        .preview-data { font-size: 12px; color: var(--primary); font-weight: 600; margin-top: 6px; }
+
+        /* ===== SEPARADOR ===== */
+        .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+        /* ===== SCROLLBAR GLOBAL ===== */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<div id="toast-container"></div>
+<div id="modal-foto" onclick="this.classList.remove('aberto')">
+    <img id="img-zoom" src="" alt="Foto ampliada">
+</div>
+
+<div class="shell">
+
+    <div class="app-header">
+        <div class="app-logo">🧹 Limpeza Pro</div>
+        <div id="txt-data">--</div>
+        <div id="txt-hora">00:00:00</div>
+    </div>
+
+    <div id="tela-login" class="secao ativa">
+        <div class="card-wrap">
+            <div class="login-wrap">
+                <h2>Acesso ao sistema</h2>
+                <p>Selecione seu nome e digite sua senha para entrar.</p>
+
+                <label>Usuário</label>
+                <select id="select-user">
+                    <option value="admin">⚙️ Administrador</option>
+                    <option value="Ana">Ana</option>
+                    <option value="Beatriz">Beatriz</option>
+                    <option value="Claudio">Claudio</option>
+                    <option value="Emilia">Emilia</option>
+                    <option value="Fabiano">Fabiano</option>
+                    <option value="Irlana">Irlana</option>
+                    <option value="Jailma">Jailma</option>
+                    <option value="Marciana">Marciana</option>
+                </select>
+
+                <label>Senha</label>
+                <input type="password" id="senha" placeholder="Digite sua senha" onkeydown="if(event.key==='Enter') fazerLogin()">
+
+                <button class="btn btn-primary" style="margin-top:18px" onclick="fazerLogin()">ENTRAR NO SISTEMA</button>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="painel-admin" class="secao">
+        <div class="card-wrap" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-icon">➕</span><h2>Cadastrar Tarefa</h2></div>
+            <div class="card-body">
+                <div class="grid-2">
+                    <div>
+                        <label>Andar / Local</label>
+                        <select id="adm-andar">
+                            <option>Térreo</option><option>1º Andar</option><option>2º Andar</option>
+                            <option>3º Andar</option><option>4º Andar</option><option>Copa/Refeitório</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Dia da semana</label>
+                        <select id="adm-dia" onchange="atualizarPreviewData()">
+                            <option>Segunda</option><option>Terça</option><option>Quarta</option>
+                            <option>Quinta</option><option>Sexta</option><option>Sábado</option><option>Domingo</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="preview-data" class="preview-data"></p>
+                <label>Descrição da tarefa</label>
+                <input type="text" id="adm-tarefa" placeholder="O que deve ser feito?">
+                <label>Responsável</label>
+                <select id="adm-func">
+                    <option>Ana</option><option>Beatriz</option><option>Claudio</option>
+                    <option>Emilia</option><option>Fabiano</option><option>Irlana</option>
+                    <option>Jailma</option><option>Marciana</option>
+                </select>
+                <button class="btn btn-success" style="margin-top:16px" onclick="adicionarTarefa()">✔ ADICIONAR NA ESCALA</button>
+            </div>
+        </div>
+
+        <div class="card-wrap" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-icon">📋</span><h2>Relatório de Tarefas</h2></div>
+            <div class="card-body" style="padding-bottom:0">
+                <div class="stats-row">
+                    <div class="stat-box s-p"><div class="stat-num" id="s-pendente">0</div><div class="stat-lbl">Pendentes</div></div>
+                    <div class="stat-box s-a"><div class="stat-num" id="s-andamento">0</div><div class="stat-lbl">Em andamento</div></div>
+                    <div class="stat-box s-c"><div class="stat-num" id="s-concluido">0</div><div class="stat-lbl">Concluídas</div></div>
+                </div>
+                <div class="filtros-row">
+                    <select id="filtro-func" onchange="renderAdmin()">
+                        <option value="todos">Todos funcionários</option>
+                        <option>Ana</option><option>Beatriz</option><option>Claudio</option>
+                        <option>Emilia</option><option>Fabiano</option><option>Irlana</option>
+                        <option>Jailma</option><option>Marciana</option>
+                    </select>
+                    <select id="filtro-dia" onchange="renderAdmin()">
+                        <option value="todos">Todos os dias</option>
+                        <option>Segunda</option><option>Terça</option><option>Quarta</option>
+                        <option>Quinta</option><option>Sexta</option><option>Sábado</option><option>Domingo</option>
+                    </select>
+                    <select id="filtro-status" onchange="renderAdmin()">
+                        <option value="todos">Todos status</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Em andamento">Em andamento</option>
+                        <option value="Concluído">Concluído</option>
+                    </select>
+                </div>
+            </div>
+            <div class="lista-admin" id="lista-geral" style="padding: 0 16px 16px"></div>
+        </div>
+
+        <div class="card-wrap" style="margin-bottom:16px">
+            <div class="card-header"><span class="card-icon">⚙️</span><h2>Ações Administrativas</h2></div>
+            <div class="card-body">
+                <div class="grid-btn">
+                    <button class="btn btn-teal btn-sm" style="width:100%" onclick="exportarExcel()">📊 Exportar Excel</button>
+                    <button class="btn btn-purple btn-sm" style="width:100%" onclick="novaSemana()">♻️ Nova Semana</button>
+                </div>
+                <div class="grid-btn" style="margin-top:0">
+                    <button class="btn btn-warning btn-sm" style="width:100%" onclick="resetarSenhas()">🔑 Resetar Senhas</button>
+                    <button class="btn btn-danger btn-sm" style="width:100%" onclick="limparBanco()">🗑 Resetar Tudo</button>
+                </div>
+                <div class="divider"></div>
+                <button class="btn btn-ghost" onclick="location.reload()">← Sair do sistema</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="painel-func" class="secao">
+        <div class="card-wrap" style="margin-bottom:12px">
+            <div style="padding: 18px 20px; display:flex; align-items:center; justify-content:space-between">
+                <div>
+                    <div style="font-size:12px; color:var(--text2); font-weight:600; text-transform:uppercase; letter-spacing:.04em">Bem-vinda(o)</div>
+                    <div id="boas-vindas" style="font-size:20px; font-weight:700; margin-top:2px"></div>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="location.reload()">Sair</button>
+            </div>
+        </div>
+
+        <div class="card-wrap">
+            <div class="abas-wrap">
+                <div class="abas-inner" id="abas-dias"></div>
+            </div>
+            <div class="lista-tarefas" id="minhas-tarefas"></div>
+        </div>
+    </div>
+
+</div><script>
+// ============================================================
+//   CONFIGURAÇÃO FIREBASE (REALTIME DATABASE)
+// ============================================================
+const DATABASE_URL = 'https://limpeza-pro-3fcfa-default-rtdb.europe-west1.firebasedatabase.app/';
+const SENHAS_KEY = 'limpeza_senhas';
+
+let tarefasLocais = [];
+let userAtivo = '';
+let diaAtivoFunc = 'Segunda';
+let timerIntervalId = null;
+
+const DIAS = ['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const FUNCIONARIOS = ['Ana','Beatriz','Claudio','Emilia','Fabiano','Irlana','Jailma','Marciana'];
+
+// Senhas padrão
+function getSenhas() {
+    const raw = localStorage.getItem(SENHAS_KEY);
+    if (raw) return JSON.parse(raw);
+    const defaults = {};
+    FUNCIONARIOS.forEach(f => defaults[f] = '1234');
+    defaults['admin'] = '813147';
+    return defaults;
+}
+function setSenhas(obj) { localStorage.setItem(SENHAS_KEY, JSON.stringify(obj)); }
+
+// ---- FIREBASE OPERAÇÕES ----
+async function carregarTarefas() {
+    try {
+        const response = await fetch(`${DATABASE_URL}tarefas.json`);
+        const data = await response.json();
+        if (!data) { tarefasLocais = []; return; }
+        
+        // Converter objeto Firebase para Array e garantir o ID
+        tarefasLocais = Object.keys(data).map(key => ({
+            ...data[key],
+            id: key 
+        }));
+        
+        // Ordenar pelo mais recente
+        tarefasLocais.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+    } catch (e) {
+        console.error("Erro ao carregar:", e);
+        toast("Erro de conexão!", "err");
+    }
+}
+
+async function dbPut(tarefa) {
+    const id = tarefa.id;
+    await fetch(`${DATABASE_URL}tarefas/${id}.json`, {
+        method: 'PUT',
+        body: JSON.stringify(tarefa)
+    });
+}
+
+async function dbDelete(id) {
+    await fetch(`${DATABASE_URL}tarefas/${id}.json`, {
+        method: 'DELETE'
+    });
+}
+
+async function dbClear() {
+    await fetch(`${DATABASE_URL}tarefas.json`, {
+        method: 'DELETE'
+    });
+}
+
+function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+}
+
+// ============================================================
+//   RELÓGIO
+// ============================================================
+function atualizarRelogio() {
+    const now = new Date();
+    const dias = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+    const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+    document.getElementById('txt-data').textContent =
+        `${dias[now.getDay()]}, ${now.getDate()} de ${meses[now.getMonth()]} de ${now.getFullYear()}`;
+    document.getElementById('txt-hora').textContent =
+        now.toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+}
+setInterval(atualizarRelogio, 1000);
+atualizarRelogio();
+
+// ============================================================
+//   TOAST
+// ============================================================
+function toast(msg, tipo = '') {
+    const el = document.createElement('div');
+    el.className = `toast ${tipo}`;
+    el.textContent = msg;
+    document.getElementById('toast-container').appendChild(el);
+    setTimeout(() => el.remove(), 3200);
+}
+window.falarTarefa = (texto) => {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(texto);
+        msg.lang = 'pt-BR';
+        window.speechSynthesis.speak(msg);
+    }
+};
+
+// ============================================================
+//   LOGIN
+// ============================================================
+window.fazerLogin = () => {
+    const user = document.getElementById('select-user').value;
+    const pass = document.getElementById('senha').value.trim();
+    const senhas = getSenhas();
+
+    if (!pass) { toast('Digite a senha!', 'err'); return; }
+
+    if (user === 'admin' && pass === senhas.admin) {
+        abrirSessao('admin');
+    } else if (user !== 'admin' && pass === (senhas[user] || '1234')) {
+        abrirSessao(user);
+    } else {
+        toast('Senha incorreta!', 'err');
+    }
+};
+
+async function abrirSessao(user) {
+    userAtivo = user;
+    document.getElementById('tela-login').classList.remove('ativa');
+    if (user === 'admin') {
+        document.getElementById('painel-admin').classList.add('ativa');
+        renderAdmin();
+        atualizarPreviewData();
+    } else {
+        document.getElementById('painel-func').classList.add('ativa');
+        document.getElementById('boas-vindas').textContent = user;
+        mudarDiaFunc(diaDaSemanaAtual());
+    }
+    iniciarTimerCronometros();
+}
+
+function diaDaSemanaAtual() {
+    const idx = new Date().getDay(); // 0=dom
+    const map = [6, 0, 1, 2, 3, 4, 5]; // dom->índice 6, seg->0 ...
+    return DIAS[map[idx]];
+}
+
+// ============================================================
+//   ADICIONAR TAREFA
+// ============================================================
+window.adicionarTarefa = async () => {
+    const t = document.getElementById('adm-tarefa').value.trim();
+    if (!t) { toast('Descreva a tarefa!', 'err'); return; }
+
+    const nova = {
+        id: uid(),
+        andar: document.getElementById('adm-andar').value,
+        dia: document.getElementById('adm-dia').value,
+        usuario: document.getElementById('adm-func').value,
+        tarefa: t,
+        status: 'Pendente',
+        dataCriacao: new Date().toLocaleDateString('pt-BR'),
+        timestamp: Date.now(),
+        foto: null,
+        inicioMs: null,
+        horarioInicio: null,
+        horarioFim: null
+    };
+
+    await dbPut(nova);
+    await carregarTarefas();
+    document.getElementById('adm-tarefa').value = '';
+    renderAdmin();
+    toast('Tarefa adicionada!', 'ok');
+};
+
+// ============================================================
+//   CONTROLAR STATUS
+// ============================================================
+window.controlarTarefa = async (id) => {
+    const t = tarefasLocais.find(x => x.id === id);
+    if (!t) return;
+    const agora = new Date().toLocaleTimeString('pt-BR', { hour:'2-digit', minute:'2-digit' });
+
+    if (t.status === 'Pendente') {
+        t.status = 'Em andamento';
+        t.inicioMs = Date.now();
+        t.horarioInicio = agora;
+    } else if (t.status === 'Em andamento') {
+        t.status = 'Concluído';
+        t.horarioFim = agora;
+    } else {
+        return; // concluído, sem ação
+    }
+
+    await dbPut(t);
+    await carregarTarefas();
+    if (userAtivo === 'admin') renderAdmin(); else renderFunc();
+};
+
+window.excluirTarefa = async (id) => {
+    if (!confirm('Excluir esta tarefa?')) return;
+    await dbDelete(id);
+    await carregarTarefas();
+    renderAdmin();
+    toast('Tarefa excluída.', 'ok');
+};
+
+// ============================================================
+//   FOTO (Base64 comprimido para o Firebase)
+// ============================================================
+window.tirarFoto = (id) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.capture = 'environment';
+    input.onchange = async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        
+        toast('Enviando foto...', 'ok');
+        // Reduzir bastante o tamanho para não travar o banco
+        const base64 = await comprimirImagem(file, 600, 0.4);
+        const t = tarefasLocais.find(x => x.id === id);
+        if (!t) return;
+        t.foto = base64;
+        await dbPut(t);
+        await carregarTarefas();
+        if (userAtivo === 'admin') renderAdmin(); else renderFunc();
+        toast('Foto salva na nuvem!', 'ok');
+    };
+    input.click();
+};
+
+function comprimirImagem(file, maxW, qualidade) {
+    return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = (ev) => {
+            const img = new Image();
+            img.src = ev.target.result;
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                let w = img.width, h = img.height;
+                if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL('image/jpeg', qualidade));
+            };
+        };
+    });
+}
+
+window.verFotoSrc = (el) => {
+    document.getElementById('img-zoom').src = el.dataset.src;
+    document.getElementById('modal-foto').classList.add('aberto');
+};
+
+// ============================================================
+//   RENDERIZAÇÃO ADMIN
+// ============================================================
+window.renderAdmin = async () => {
+    await carregarTarefas();
+
+    const fFunc   = document.getElementById('filtro-func').value;
+    const fDia    = document.getElementById('filtro-dia').value;
+    const fStatus = document.getElementById('filtro-status').value;
+
+    let lista = [...tarefasLocais];
+    if (fFunc   !== 'todos') lista = lista.filter(t => t.usuario === fFunc);
+    if (fDia    !== 'todos') lista = lista.filter(t => t.dia === fDia);
+    if (fStatus !== 'todos') lista = lista.filter(t => t.status === fStatus);
+
+    // Stats (sem filtro)
+    document.getElementById('s-pendente').textContent  = tarefasLocais.filter(t => t.status === 'Pendente').length;
+    document.getElementById('s-andamento').textContent = tarefasLocais.filter(t => t.status === 'Em andamento').length;
+    document.getElementById('s-concluido').textContent = tarefasLocais.filter(t => t.status === 'Concluído').length;
+
+    const el = document.getElementById('lista-geral');
+    if (!lista.length) {
+        el.innerHTML = `<div class="empty-state"><span class="icon">📭</span>Nenhuma tarefa encontrada.</div>`;
+        return;
+    }
+
+    el.innerHTML = lista.map(t => {
+        const statusCls = t.status === 'Concluído' ? 'concluido' : (t.status === 'Em andamento' ? 'andamento' : '');
+        const badgeCls  = t.status === 'Concluído' ? 'badge-concluido' : (t.status === 'Em andamento' ? 'badge-andamento' : 'badge-pendente');
+        const tempoHtml = t.status === 'Em andamento' && t.inicioMs
+            ? `<span class="cronometro" data-inicio="${t.inicioMs}">⏱ --:--</span>`
+            : (t.horarioInicio ? `<span style="font-size:11px;color:var(--text2)">Início: ${t.horarioInicio}${t.horarioFim ? ' → Fim: '+t.horarioFim : ''}</span>` : '');
+
+        return `
+        <div class="task-card ${statusCls}">
+            <div class="task-info">
+                <div class="task-andar">${t.dia} · ${t.andar}</div>
+                <div class="task-desc">${t.tarefa}</div>
+                <div class="task-meta">
+                    <span class="badge badge-user">👤 ${t.usuario}</span>
+                    <span class="badge ${badgeCls}">${t.status}</span>
+                    ${t.foto ? '<span class="badge badge-foto">📷 foto</span>' : ''}
+                </div>
+                <div style="margin-top:5px">${tempoHtml}</div>
+                <button class="btn btn-icon" style="background:#f0f0f0" onclick="falarTarefa('Tarefa de ${t.usuario}: ${t.tarefa} no ${t.andar}')">▶️</button>
+                ${t.foto ? `<img src="${t.foto}" class="foto-thumb" onclick="window.verFotoSrc(this)" data-src="${t.foto}">` : ''}
+            </div>
+            <button class="btn btn-danger btn-icon" onclick="excluirTarefa('${t.id}')" title="Excluir">🗑</button>
+        </div>`;
+    }).join('');
+
+    atualizarCronometros();
+};
+
+// ============================================================
+//   RENDERIZAÇÃO FUNCIONÁRIO
+// ============================================================
+window.mudarDiaFunc = (d) => { diaAtivoFunc = d; renderFunc(); };
+
+async function renderFunc() {
+    await carregarTarefas();
+
+    const abas = document.getElementById('abas-dias');
+    abas.innerHTML = DIAS.map(d => {
+        const cnt = tarefasLocais.filter(t => t.usuario === userAtivo && t.dia === d).length;
+        const conc = tarefasLocais.filter(t => t.usuario === userAtivo && t.dia === d && t.status === 'Concluído').length;
+        return `<div class="aba ${d === diaAtivoFunc ? 'ativa' : ''}" onclick="mudarDiaFunc('${d}')">
+            ${d} <span class="badge">${conc}/${cnt}</span>
+        </div>`;
+    }).join('');
+
+    const filtradas = tarefasLocais.filter(t => t.usuario === userAtivo && t.dia === diaAtivoFunc);
+    const cont = document.getElementById('minhas-tarefas');
+
+    if (!filtradas.length) {
+        cont.innerHTML = `<div class="empty-state"><span class="icon">🎉</span>Nenhuma tarefa para ${diaAtivoFunc}.</div>`;
+        return;
+    }
+
+    cont.innerHTML = filtradas.map(t => {
+        const statusCls = t.status === 'Concluído' ? 'concluido' : (t.status === 'Em andamento' ? 'andamento' : '');
+        const btnTxt = t.status === 'Em andamento' ? 'CONCLUIR' : (t.status === 'Concluído' ? '✅ OK' : 'INICIAR');
+        const btnCls = t.status === 'Em andamento' ? 'btn-success' : (t.status === 'Concluído' ? 'btn-ghost' : 'btn-primary');
+        const desabilitado = t.status === 'Concluído' ? 'disabled style="opacity:.5;cursor:default"' : '';
+        const tempoHtml = t.status === 'Em andamento' && t.inicioMs
+            ? `<span class="cronometro" data-inicio="${t.inicioMs}">⏱ --:--</span>`
+            : (t.horarioFim ? `<span style="font-size:11px;color:var(--success)">✔ Concluído às ${t.horarioFim}</span>` : '');
+
+        return `
+        <div class="task-card ${statusCls}">
+            <div class="task-info">
+                <div class="task-andar">${t.andar}</div>
+                <div class="task-desc">${t.tarefa}</div>
+                <div style="margin-top:6px">${tempoHtml}</div>
+                ${t.foto ? `<img src="${t.foto}" class="foto-thumb" onclick="window.verFotoSrc(this)" data-src="${t.foto}">` : ''}
+            </div>
+            <div class="task-actions">
+                <button class="btn btn-icon" onclick="falarTarefa('Tarefa de ${t.usuario}: ${t.tarefa} no ${t.andar}')">▶️</button>
+                <button class="btn btn-icon" style="background:var(--surface2);color:var(--text);border:1.5px solid var(--border)" onclick="tirarFoto('${t.id}')" title="Foto">📷</button>
+                <button class="btn btn-sm ${btnCls}" ${desabilitado} onclick="controlarTarefa('${t.id}')">${btnTxt}</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    atualizarCronometros();
+}
+
+// ============================================================
+//   CRONÔMETRO
+// ============================================================
+function atualizarCronometros() {
+    document.querySelectorAll('.cronometro[data-inicio]').forEach(el => {
+        const inicio = parseInt(el.dataset.inicio);
+        const seg = Math.floor((Date.now() - inicio) / 1000);
+        const m = Math.floor(seg / 60).toString().padStart(2,'0');
+        const s = (seg % 60).toString().padStart(2,'0');
+        el.textContent = `⏱ ${m}:${s}`;
+    });
+}
+
+function iniciarTimerCronometros() {
+    if (timerIntervalId) clearInterval(timerIntervalId);
+    timerIntervalId = setInterval(atualizarCronometros, 1000);
+}
+
+// ============================================================
+//   PREVIEW DATA
+// ============================================================
+window.atualizarPreviewData = () => {
+    const sel = document.getElementById('adm-dia');
+    if (!sel) return;
+    const dia = sel.value;
+    const now = new Date();
+    const diasNames = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+    const idxHoje = now.getDay();
+    const idxAlvo = diasNames.indexOf(dia);
+    let diff = idxAlvo - idxHoje;
+    if (diff < 0) diff += 7;
+    const alvo = new Date(now);
+    alvo.setDate(now.getDate() + diff);
+    const meses = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+    document.getElementById('preview-data').textContent =
+        `📅 Próximo(a) ${dia}: ${alvo.getDate()} de ${meses[alvo.getMonth()]}`;
+};
+
+// ============================================================
+//   EXPORTAR CSV
+// ============================================================
+window.exportarExcel = async () => {
+    await carregarTarefas();
+    const header = 'ID,Dia,Andar,Tarefa,Funcionário,Status,Início,Fim,Data Criação';
+    const rows = tarefasLocais.map(t =>
+        `"${t.id}","${t.dia}","${t.andar}","${t.tarefa}","${t.usuario}","${t.status}","${t.horarioInicio||''}","${t.horarioFim||''}","${t.dataCriacao||''}"`
+    );
+    const csv = [header, ...rows].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `escala_limpeza_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+    toast('CSV exportado!', 'ok');
+};
+
+// ============================================================
+//   NOVA SEMANA
+// ============================================================
+window.novaSemana = async () => {
+    if (!confirm('Iniciar nova semana? Todos os status voltam para Pendente.')) return;
+    toast("Processando...", "ok");
+    for (const t of tarefasLocais) {
+        t.status = 'Pendente';
+        t.inicioMs = null; t.horarioInicio = null; t.horarioFim = null; t.foto = null;
+        await dbPut(t);
+    }
+    await carregarTarefas();
+    renderAdmin();
+    toast('Nova semana iniciada!', 'ok');
+};
+
+// ============================================================
+//   RESETAR SENHAS
+// ============================================================
+window.resetarSenhas = () => {
+    const nova = prompt('Digite a nova senha padrão:');
+    if (!nova) return;
+    const senhas = getSenhas();
+    FUNCIONARIOS.forEach(f => senhas[f] = nova);
+    setSenhas(senhas);
+    toast(`Senhas resetadas para: ${nova}`, 'ok');
+};
+
+// ============================================================
+//   LIMPAR BANCO
+// ============================================================
+window.limparBanco = async () => {
+    if (!confirm('ATENÇÃO: Apagar TODAS as tarefas permanentemente?')) return;
+    await dbClear();
+    await carregarTarefas();
+    renderAdmin();
+    toast('Banco de dados limpo.', 'err');
+};
+
+// ============================================================
+//   INICIALIZAÇÃO
+// ============================================================
+(async () => {
+    try {
+        await carregarTarefas();
+        atualizarPreviewData();
+        toast('Sistema Online ☁', 'ok');
+    } catch (e) {
+        console.error(e);
+        toast('Erro ao conectar ao Firebase!', 'err');
+    }
+})();
+</script>
+</body>
+</html>
